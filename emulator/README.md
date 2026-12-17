@@ -50,3 +50,7 @@ Command usage:
 
 When emulating a card, commands can be sent to the Unix domain pipe
 at `/tmp/ecard-pipe` as CBOR objects. Responses are CBOR to be decoded.
+
+To include the emulator in card discovery, use `cktap --emulator status`
+or `find_first(allow_emulator=True)` in Python. Use this only for testing.
+The client skips automatic certificate checks for the emulator.

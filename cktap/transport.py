@@ -19,7 +19,7 @@ from .proto import CKTapCard
 # Change this to see traffic details
 VERBOSE = False
 
-def find_cards():
+def find_cards(allow_emulator=False):
     #
     # Search all connected card readers, and find all cards that are present.
     #
@@ -28,13 +28,13 @@ def find_cards():
     from smartcard.System import readers as get_readers
     from smartcard.Exceptions import CardConnectionException, NoCardException
 
-    # emulation running on a Unix socket
-    sim = CKTapUnixTransport.find_simulator()
+    # Only probe the emulator socket when explicitly requested.
+    sim = CKTapUnixTransport.find_simulator() if allow_emulator else None
     if sim:
         yield CKTapCard(sim)
 
     readers = get_readers()
-    if not readers:
+    if not readers and not sim:
         raise RuntimeError("No USB card readers found. Need at least one.")
 
     # search for our card
@@ -58,9 +58,9 @@ def find_cards():
             # could legit be any other NFC card lying around
             print(f"Got unexpected ATR: {atr}")
 
-def find_first():
+def find_first(allow_emulator=False):
     # operate on the first card we can find
-    for c in find_cards():
+    for c in find_cards(allow_emulator=allow_emulator):
         return c
 
     return None
@@ -170,6 +170,7 @@ class CKTapUnixTransport(CKTapTransportABC):
         import socket
         self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         self.sock.connect(pipename)
+        print("WARNING: Using card emulator. Automatic certificate checks are skipped.", file=sys.stderr)
 
     def get_ATR(self):
         return CARD_ATR
