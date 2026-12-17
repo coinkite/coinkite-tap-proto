@@ -60,7 +60,7 @@ jobs:
           cd emulator
           venv/bin/python ecard.py --testnet emulate &
           # unseal one slot
-          cktap unseal 123456
+          cktap --emulator unseal 123456
       - name: Run satscard unittests
         run: |
           pytest -m "satscard" --cvc 123456 -vvv

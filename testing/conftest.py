@@ -14,7 +14,7 @@ def dev():
 
     from cktap.transport import CKTapCard, find_cards
 
-    for c in find_cards():
+    for c in find_cards(allow_emulator=True):
         assert isinstance(c, CKTapCard)
         return c
     else:

@@ -12,6 +12,22 @@ from cktap.compat import *
 from cktap.utils import xor_bytes, verify_derive_address, render_address, str2path
 from cktap.verify_link import url_decoder
 
+def test_emulator_opt_in(monkeypatch):
+    from unittest.mock import Mock
+    from cktap.transport import CKTapUnixTransport, find_cards, find_first
+
+    simulator = Mock()
+    monkeypatch.setattr(CKTapUnixTransport, 'find_simulator', simulator)
+    monkeypatch.setattr('smartcard.System.readers', lambda: [])
+    with pytest.raises(RuntimeError, match='No USB card readers'):
+        find_first()
+    simulator.assert_not_called()
+
+    monkeypatch.setattr('cktap.transport.CKTapCard', lambda transport: transport)
+    assert find_first(allow_emulator=True) is simulator.return_value
+    assert list(find_cards(allow_emulator=True)) == [simulator.return_value]
+
+
 def test_wrap():
     # crypto lib wrappers need to function
 
