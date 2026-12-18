@@ -5,10 +5,16 @@
 from cktap.sweep import NetConnection, UTXO, UTXOList
 
 def test_useragent():
-    a = NetConnection('http://httpbin.org')
-    assert a.is_tor == True
-    x = a.get_json('/user-agent')
-    assert x['user-agent'] == None
+    conn = NetConnection('https://httpbin.io')
+    assert conn.is_tor
+
+    # Verify the exit with the same session used for the header check.
+    check = conn.ses.get('https://check.torproject.org/api/ip', timeout=30)
+    check.raise_for_status()
+    assert check.json()['IsTor'] is True
+
+    headers = conn.get_json('/headers', timeout=30)['headers']
+    assert 'user-agent' not in {name.lower() for name in headers}
 
 def test_fetch():
     # weak, fragile but better-than-nothing testcase
