@@ -95,6 +95,11 @@ class CKTapCard:
         # normal cases too
         self._certs_checked = bool(self.tr.is_emulator)
 
+    def _ensure_certs_checked(self):
+        if not self._certs_checked:
+            pubkey = self.get_pubkey() if not self.is_tapsigner else None
+            self.certificate_check(pubkey)
+
     def send_auth(self, cmd, cvc, **args):
         # Take CVC and do ECDH crypto and provide the CVC in encrypted form
         # - returns session key and usual auth arguments needed
@@ -102,6 +107,7 @@ class CKTapCard:
         # - for commands w/ encrypted arguments, you must provide to this function
 
         if cvc:
+            self._ensure_certs_checked()
             session_key, auth_args = calc_xcvc(cmd, self.card_nonce, self.card_pubkey, cvc)
             args.update(auth_args)
         else:
@@ -273,6 +279,9 @@ class CKTapCard:
                 return None
 
             if not subpath:
+                if cvc:
+                    self._ensure_certs_checked()
+                    st['card_nonce'] = self.card_nonce
                 n = pick_nonce()
                 ses_key, rr = self.send_auth('read', cvc, nonce=n)
 
@@ -335,6 +344,8 @@ class CKTapCard:
         # - raises on errors/failed validation
         # - 'pubkey' is expected key of the sealed slot (or None)
         st = self.send('status')
+        if st.get('pubkey') != self.card_pubkey:
+            raise RuntimeError("Card pubkey mismatch during certificate check")
         certs = self.send('certs')
 
         n = pick_nonce()
