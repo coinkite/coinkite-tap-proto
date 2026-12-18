@@ -89,6 +89,17 @@ def test_untrusted_root_blocks_cvc(monkeypatch):
         CKTapCard(tr).get_xpub('123456')
 
 
+def test_failed_recheck_clears_cache(monkeypatch):
+    tr = SignedCard(monkeypatch)
+    card = CKTapCard(tr)
+    card.certificate_check()
+    monkeypatch.delitem(FACTORY_ROOT_KEYS, tr.root)
+    with pytest.raises(RuntimeError, match='not from Coinkite'):
+        card.certificate_check()
+    with pytest.raises(RuntimeError, match='not from Coinkite'):
+        card.get_xpub('123456')
+
+
 @pytest.mark.parametrize('version', ['0.9.0', '1.0.3'])
 def test_tapsigner_read_uses_post_check_nonce(monkeypatch, version):
     tr = SignedCard(monkeypatch, version=version)

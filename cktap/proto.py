@@ -343,6 +343,7 @@ class CKTapCard:
         # - does not relate to payment addresses or slot usage
         # - raises on errors/failed validation
         # - 'pubkey' is expected key of the sealed slot (or None)
+        self._certs_checked = False
         st = self.send('status')
         if st.get('pubkey') != self.card_pubkey:
             raise RuntimeError("Card pubkey mismatch during certificate check")
